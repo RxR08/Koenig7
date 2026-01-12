@@ -1,0 +1,1401 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8">
+  <title>König der Würfel</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+  <style>
+    :root {
+      --bg: #0f172a;
+      --card: #020617;
+      --accent: #eab308;
+      --accent-soft: #facc15;
+      --accent-dark: #854d0e;
+      --text: #e5e7eb;
+      --muted: #9ca3af;
+      --danger: #f97373;
+      --success: #4ade80;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      background: radial-gradient(circle at top, #1e293b, #020617 60%);
+      color: var(--text);
+      display: flex;
+      justify-content: center;
+      align-items: stretch;
+      min-height: 100vh;
+    }
+
+    .app {
+      width: 100%;
+      max-width: 480px;
+      padding: 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    h1 {
+      margin: 0;
+      font-size: 1.4rem;
+      text-align: center;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--accent-soft);
+      text-shadow: 0 0 12px rgba(250, 204, 21, 0.6);
+    }
+
+    .subtitle {
+      text-align: center;
+      font-size: 0.8rem;
+      color: var(--muted);
+      margin-bottom: 2px;
+    }
+
+    .card {
+      background: rgba(15, 23, 42, 0.96);
+      border-radius: 14px;
+      padding: 8px 10px;
+      box-shadow:
+        0 18px 45px rgba(0, 0, 0, 0.8),
+        0 0 0 1px rgba(148, 163, 184, 0.15);
+      border: 1px solid rgba(51, 65, 85, 0.9);
+    }
+
+    .card-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 4px;
+      gap: 6px;
+    }
+
+    .card-header-title {
+      font-size: 0.9rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--muted);
+    }
+
+    .pill {
+      padding: 2px 7px;
+      border-radius: 999px;
+      font-size: 0.7rem;
+      font-weight: 500;
+      border: 1px solid rgba(148, 163, 184, 0.7);
+      color: var(--muted);
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      white-space: nowrap;
+    }
+
+    .pill-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 999px;
+      background: #22c55e;
+      box-shadow: 0 0 6px #22c55e;
+    }
+
+    .pill-final {
+      border-color: var(--accent-soft);
+      color: var(--accent-soft);
+    }
+
+    .pill-final .pill-dot {
+      background: var(--accent-soft);
+      box-shadow: 0 0 6px var(--accent-soft);
+    }
+
+    .pill-danger {
+      border-color: var(--danger);
+      color: var(--danger);
+    }
+
+    .pill-danger .pill-dot {
+      background: var(--danger);
+      box-shadow: 0 0 6px var(--danger);
+    }
+
+    .main-layout {
+      display: grid;
+      grid-template-rows: auto auto auto 1fr;
+      gap: 8px;
+      height: calc(100vh - 40px);
+    }
+
+    .players {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      max-height: 120px;
+      overflow-y: auto;
+      padding-right: 2px;
+    }
+
+    .player-row {
+      display: grid;
+      grid-template-columns: 1fr auto auto;
+      gap: 4px;
+      align-items: center;
+      padding: 4px 6px;
+      border-radius: 9px;
+      background: linear-gradient(90deg, rgba(15, 23, 42, 0.6), rgba(15, 23, 42, 0.95));
+      border: 1px solid transparent;
+    }
+
+    .player-row.current {
+      border-color: var(--accent-soft);
+      box-shadow: 0 0 12px rgba(250, 204, 21, 0.25);
+      background: radial-gradient(circle at left, rgba(250, 204, 21, 0.14), rgba(15, 23, 42, 0.96));
+    }
+
+    .player-row.leader {
+      border-color: var(--accent-dark);
+    }
+
+    .player-name {
+      font-size: 0.85rem;
+      font-weight: 500;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .player-total {
+      font-size: 0.8rem;
+      color: var(--accent-soft);
+      font-weight: 600;
+      text-align: right;
+    }
+
+    .player-tag {
+      font-size: 0.7rem;
+      color: var(--muted);
+      text-align: right;
+      white-space: nowrap;
+    }
+
+    .scores-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 6px;
+      margin-top: 5px;
+    }
+
+    .score-box {
+      flex: 1;
+      padding: 5px 7px;
+      border-radius: 10px;
+      background: radial-gradient(circle at top, rgba(30, 64, 175, 0.5), rgba(15, 23, 42, 0.95));
+      border: 1px solid rgba(129, 140, 248, 0.5);
+      text-align: center;
+    }
+
+    .score-box-label {
+      font-size: 0.7rem;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+    }
+
+    .score-box-value {
+      font-size: 1rem;
+      font-weight: 700;
+      color: #bfdbfe;
+    }
+
+    .score-box-round {
+      background: radial-gradient(circle at top, rgba(22, 163, 74, 0.5), rgba(15, 23, 42, 0.95));
+      border-color: rgba(74, 222, 128, 0.5);
+    }
+
+    .score-box-round .score-box-value {
+      color: #bbf7d0;
+    }
+
+    .dice-area {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .dice-row {
+      display: flex;
+      justify-content: center;
+      gap: 6px;
+      flex-wrap: wrap;
+      margin-bottom: 2px;
+    }
+
+    .dice-label-row {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.7rem;
+      color: var(--muted);
+      margin-bottom: 2px;
+    }
+
+    .dice {
+      width: 46px;
+      height: 46px;
+      border-radius: 12px;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      font-size: 1.4rem;
+      font-weight: 700;
+      color: #e5e7eb;
+      background: radial-gradient(circle at top, #1f2937, #020617);
+      border: 1px solid rgba(148, 163, 184, 0.6);
+      box-shadow: 0 12px 22px rgba(15, 23, 42, 0.9);
+      position: relative;
+      cursor: pointer;
+      user-select: none;
+      transition: transform 0.12s ease, box-shadow 0.12s ease, border-color 0.12s ease, background 0.12s ease, opacity 0.12s ease;
+    }
+
+    .dice.active:hover {
+      transform: translateY(-2px) scale(1.03);
+      box-shadow: 0 16px 30px rgba(15, 23, 42, 1);
+    }
+
+    .dice.inactive {
+      opacity: 0.32;
+      cursor: default;
+      box-shadow: none;
+    }
+
+    .dice-blocked {
+      background: radial-gradient(circle at top, rgba(250, 204, 21, 0.4), #1c1917);
+      border-color: var(--accent-soft);
+      box-shadow: 0 0 18px rgba(234, 179, 8, 0.3);
+    }
+
+    .dice-selected {
+      background: radial-gradient(circle at top, rgba(34, 197, 94, 0.5), #022c22);
+      border-color: #4ade80;
+      box-shadow: 0 0 18px rgba(74, 222, 128, 0.4);
+      transform: translateY(-2px) scale(1.03);
+    }
+
+    .dice-animating {
+      animation: dice-wiggle 0.3s ease-in-out infinite;
+    }
+
+    @keyframes dice-wiggle {
+      0% { transform: translateY(0) rotate(0deg); }
+      25% { transform: translateY(-1px) rotate(-4deg); }
+      50% { transform: translateY(0) rotate(3deg); }
+      75% { transform: translateY(-1px) rotate(-2deg); }
+      100% { transform: translateY(0) rotate(0deg); }
+    }
+
+    .dice-tag {
+      position: absolute;
+      bottom: 3px;
+      right: 4px;
+      font-size: 0.55rem;
+      padding: 1px 4px;
+      border-radius: 999px;
+      background: rgba(15, 23, 42, 0.9);
+      border: 1px solid rgba(148, 163, 184, 0.6);
+      color: var(--muted);
+    }
+
+    .dice-tag-blocked {
+      border-color: var(--accent-soft);
+      color: var(--accent-soft);
+    }
+
+    .dice-tag-selected {
+      border-color: #4ade80;
+      color: #bbf7d0;
+    }
+
+    .buttons-row {
+      display: grid;
+      grid-template-columns: 1.2fr 1.1fr 0.9fr;
+      gap: 6px;
+      margin-top: 4px;
+    }
+
+    button {
+      border: none;
+      border-radius: 999px;
+      padding: 8px 10px;
+      font-size: 0.8rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      cursor: pointer;
+      background: linear-gradient(135deg, #1f2937, #020617);
+      color: var(--text);
+      border: 1px solid rgba(148, 163, 184, 0.6);
+      box-shadow: 0 12px 22px rgba(15, 23, 42, 0.9);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      transition: transform 0.1s ease, box-shadow 0.1s ease, background 0.1s ease, border-color 0.1s ease, color 0.1s ease;
+    }
+
+    button:active {
+      transform: translateY(1px) scale(0.98);
+      box-shadow: 0 6px 12px rgba(15, 23, 42, 0.9);
+    }
+
+    button:disabled {
+      opacity: 0.35;
+      cursor: default;
+      box-shadow: none;
+      transform: none;
+    }
+
+    .btn-primary {
+      background: linear-gradient(135deg, #facc15, #ca8a04);
+      border-color: #facc15;
+      color: #111827;
+      text-shadow: 0 0 5px rgba(250, 204, 21, 0.6);
+    }
+
+    .btn-secondary {
+      background: linear-gradient(135deg, #22c55e, #15803d);
+      border-color: #4ade80;
+      color: #022c22;
+    }
+
+    .btn-ghost {
+      background: rgba(15, 23, 42, 0.9);
+      border-color: rgba(148, 163, 184, 0.5);
+      color: var(--muted);
+      box-shadow: none;
+    }
+
+    .btn-danger {
+      background: linear-gradient(135deg, #f97373, #b91c1c);
+      border-color: #fecaca;
+      color: #111827;
+    }
+
+    .status-area {
+      font-size: 0.8rem;
+      color: var(--muted);
+      min-height: 34px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+    }
+
+    .status-main {
+      flex: 1;
+    }
+
+    .status-main strong {
+      color: var(--accent-soft);
+    }
+
+    .status-warning {
+      color: var(--danger);
+      font-weight: 500;
+    }
+
+    .status-success {
+      color: var(--success);
+      font-weight: 500;
+    }
+
+    .mini-info {
+      font-size: 0.7rem;
+      color: var(--muted);
+      text-align: center;
+      margin-top: 3px;
+    }
+
+    .chip-row {
+      margin-top: 3px;
+      display: flex;
+      justify-content: center;
+      gap: 5px;
+      flex-wrap: wrap;
+    }
+
+    .chip {
+      font-size: 0.65rem;
+      padding: 2px 6px;
+      border-radius: 999px;
+      border: 1px solid rgba(148, 163, 184, 0.7);
+      color: var(--muted);
+    }
+
+    .chip-hot {
+      border-color: rgba(74, 222, 128, 0.7);
+      color: #bbf7d0;
+    }
+
+    .chip-risk {
+      border-color: rgba(248, 113, 113, 0.7);
+      color: #fecaca;
+    }
+
+    .setup-form {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .input-row {
+      display: grid;
+      grid-template-columns: 1.1fr 1fr;
+      gap: 6px;
+      align-items: center;
+    }
+
+    label {
+      font-size: 0.8rem;
+      color: var(--muted);
+    }
+
+    input[type="number"],
+    input[type="text"] {
+      width: 100%;
+      padding: 6px 8px;
+      border-radius: 999px;
+      border: 1px solid rgba(148, 163, 184, 0.7);
+      background: rgba(15, 23, 42, 0.96);
+      color: var(--text);
+      font-size: 0.8rem;
+      outline: none;
+    }
+
+    input[type="number"]:focus,
+    input[type="text"]:focus {
+      border-color: var(--accent-soft);
+      box-shadow: 0 0 0 1px rgba(250, 204, 21, 0.4);
+    }
+
+    .player-name-list {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 4px;
+      margin-top: 2px;
+    }
+
+    .ok-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.92);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 50;
+    }
+
+    .ok-box {
+      width: 90%;
+      max-width: 360px;
+      background: radial-gradient(circle at top, #1f2937, #020617);
+      border-radius: 18px;
+      padding: 14px 14px 10px;
+      border: 1px solid rgba(148, 163, 184, 0.9);
+      box-shadow: 0 18px 50px rgba(0, 0, 0, 0.95);
+      text-align: center;
+    }
+
+    .ok-title {
+      font-size: 1rem;
+      font-weight: 700;
+      color: #fecaca;
+      margin-bottom: 4px;
+    }
+
+    .ok-text {
+      font-size: 0.8rem;
+      color: var(--muted);
+      margin-bottom: 8px;
+    }
+
+    .ok-player {
+      font-size: 0.9rem;
+      color: var(--accent-soft);
+      margin-bottom: 8px;
+    }
+
+    .final-banner {
+      font-size: 0.8rem;
+      text-align: center;
+      color: var(--accent-soft);
+      margin-top: 2px;
+    }
+
+    .final-banner span {
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: rgba(250, 204, 21, 0.12);
+      border: 1px solid rgba(250, 204, 21, 0.4);
+      box-shadow: 0 0 14px rgba(250, 204, 21, 0.25);
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    @media (max-height: 640px) {
+      .dice {
+        width: 40px;
+        height: 40px;
+        font-size: 1.2rem;
+      }
+      .buttons-row {
+        grid-template-columns: 1.1fr 1fr 0.9fr;
+      }
+    }
+  </style>
+</head>
+<body>
+<div class="app">
+  <div>
+    <h1>König der Würfel</h1>
+    <div class="subtitle">Rundenbasiertes Mehrspieler‑Würfelspiel (1–10 Spieler)</div>
+  </div>
+
+  <div class="main-layout">
+    <!-- Spielerkarten + Setup -->
+    <div class="card" id="setupCard">
+      <div class="card-header">
+        <div class="card-header-title">Spieler &amp; Setup</div>
+        <div class="pill">
+          <span class="pill-dot"></span>
+          <span id="setupStatusText">Noch kein Spiel gestartet</span>
+        </div>
+      </div>
+      <div class="setup-form" id="setupForm">
+        <div class="input-row">
+          <label for="playerCount">Anzahl Spieler (1–10)</label>
+          <input type="number" id="playerCount" min="1" max="10" value="2">
+        </div>
+        <div>
+          <label>Spielernamen</label>
+          <div class="player-name-list" id="playerNameList"></div>
+        </div>
+        <button class="btn-primary" id="startGameBtn">
+          Spiel starten
+        </button>
+        <div class="mini-info">
+          Standardnamen kannst du später noch anpassen, falls du willst.
+        </div>
+      </div>
+
+      <div id="inGameHeader" class="hidden">
+        <div class="card-header">
+          <div class="card-header-title">Spielerübersicht</div>
+          <div class="pill" id="turnPill">
+            <span class="pill-dot"></span>
+            <span id="turnIndicatorText">Zug von –</span>
+          </div>
+        </div>
+        <div class="players" id="playersList"></div>
+        <div class="scores-row">
+          <div class="score-box score-box-round">
+            <div class="score-box-label">Rundensumme</div>
+            <div class="score-box-value" id="roundScoreDisplay">0</div>
+          </div>
+          <div class="score-box">
+            <div class="score-box-label">Ziel</div>
+            <div class="score-box-value">5000</div>
+          </div>
+        </div>
+        <div class="final-banner hidden" id="finalBanner">
+          <span>Finalrunde! Alle anderen haben noch genau einen Versuch.</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Würfelbereich -->
+    <div class="card" id="diceCard">
+      <div class="card-header">
+        <div class="card-header-title">Aktiver Wurf</div>
+        <div id="diceStatePill" class="pill">
+          <span class="pill-dot"></span>
+          <span id="diceStateText">Bereit zum Würfeln</span>
+        </div>
+      </div>
+      <div class="dice-area">
+        <div class="dice-label-row">
+          <span>Aktive Würfel</span>
+          <span>Geblockte Würfel</span>
+        </div>
+        <div class="dice-row" id="activeDiceRow"></div>
+        <div class="dice-row" id="blockedDiceRow"></div>
+        <div class="chip-row">
+          <div class="chip chip-hot">1 = 100 | 5 = 50</div>
+          <div class="chip chip-hot">3x 1 = 1000 • 4x = 2000 • 5x = 3000</div>
+          <div class="chip chip-hot">6x 1 = 10000 &amp; Sofort‑Sieg</div>
+          <div class="chip chip-risk">Kein 1er/5er → gesamte Rundensumme weg</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Status & Steuerung -->
+    <div class="card" id="controlCard">
+      <div class="card-header">
+        <div class="card-header-title">Aktionen &amp; Status</div>
+        <div class="pill" id="modePill">
+          <span class="pill-dot"></span>
+          <span id="modeText">Im Spiel</span>
+        </div>
+      </div>
+      <div class="status-area">
+        <div class="status-main" id="statusMain">
+          Willkommen bei <strong>König der Würfel</strong>. Lege Spieler an und starte das Spiel.
+        </div>
+        <div>
+          <div style="font-size:0.65rem;color:var(--muted);text-align:right;">Aktiver Spieler</div>
+          <div id="currentPlayerName" style="font-size:0.8rem;font-weight:600;text-align:right;">–</div>
+        </div>
+      </div>
+      <div class="buttons-row">
+        <button class="btn-primary" id="rollBtn" disabled>Würfeln</button>
+        <button class="btn-secondary" id="blockBtn" disabled>Block bestätigen</button>
+        <button class="btn-ghost" id="endRoundBtn" disabled>Runde beenden</button>
+      </div>
+      <div class="mini-info">
+        Tipp: Nach jedem Wurf mindestens eine <strong>1</strong> oder <strong>5</strong> blocken – sonst darfst du nicht weiterwürfeln.
+      </div>
+    </div>
+
+    <!-- Neustart / Infos -->
+    <div class="card">
+      <div class="card-header">
+        <div class="card-header-title">Spielverwaltung</div>
+      </div>
+      <div class="scores-row">
+        <button class="btn-ghost" id="newGameBtn">Neues Spiel</button>
+        <button class="btn-ghost" id="rulesToggleBtn">Kurzregeln</button>
+      </div>
+      <div class="mini-info hidden" id="rulesBox">
+        • 6 Würfel, 1–10 Spieler<br>
+        • Ziel: mindestens 5000 Punkte<br>
+        • Nur 1er/5er dürfen geblockt werden<br>
+        • Alle 6 geblockt → alle Würfel zurück, Rundensumme bleibt<br>
+        • Kein 1er/5er gewürfelt → Rundensumme der Runde verfällt
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- OK-Overlay für Risiko / Spielerwechsel -->
+<div class="ok-overlay" id="okOverlay">
+  <div class="ok-box">
+    <div class="ok-title" id="okTitle">Runde verloren</div>
+    <div class="ok-text" id="okText">
+      In diesem Wurf gab es keine 1 und keine 5. Die komplette Rundensumme verfällt.
+    </div>
+    <div class="ok-player" id="okNextPlayerText">Als nächstes ist Spieler X am Zug.</div>
+    <button class="btn-danger" id="okConfirmBtn" style="width:100%;margin-top:6px;">OK</button>
+  </div>
+</div>
+
+<script>
+  // -------------------------
+  // SPIELZUSTAND
+  // -------------------------
+  const TARGET_SCORE = 5000;
+
+  let players = [];
+  let currentPlayerIndex = 0;
+  let roundScore = 0;
+
+  let dice = []; // { value, blocked, selectedThisRoll }
+  const DICE_COUNT = 6;
+
+  let hasRolledThisTurn = false;
+  let isRollingAnimation = false;
+
+  let finalRoundActive = false;
+  let finalRoundStartedByIndex = null;
+  let finalRoundTurnDone = [];
+  let gameOver = false;
+  let kingWin = false;
+
+  let awaitingOk = false;
+  let awaitingOkReason = null; // 'bust' | 'gameOver'
+  let awaitingOkNextPlayerIndex = null;
+  let lastWinnerIndices = [];
+
+  // -------------------------
+  // DOM-REFERENZEN
+  // -------------------------
+  const setupCard = document.getElementById('setupCard');
+  const setupForm = document.getElementById('setupForm');
+  const setupStatusText = document.getElementById('setupStatusText');
+  const playerCountInput = document.getElementById('playerCount');
+  const playerNameList = document.getElementById('playerNameList');
+  const startGameBtn = document.getElementById('startGameBtn');
+
+  const inGameHeader = document.getElementById('inGameHeader');
+  const playersListEl = document.getElementById('playersList');
+  const turnIndicatorText = document.getElementById('turnIndicatorText');
+  const roundScoreDisplay = document.getElementById('roundScoreDisplay');
+  const finalBanner = document.getElementById('finalBanner');
+
+  const activeDiceRow = document.getElementById('activeDiceRow');
+  const blockedDiceRow = document.getElementById('blockedDiceRow');
+  const diceStatePill = document.getElementById('diceStatePill');
+  const diceStateText = document.getElementById('diceStateText');
+
+  const modePill = document.getElementById('modePill');
+  const modeText = document.getElementById('modeText');
+  const statusMain = document.getElementById('statusMain');
+  const currentPlayerNameEl = document.getElementById('currentPlayerName');
+
+  const rollBtn = document.getElementById('rollBtn');
+  const blockBtn = document.getElementById('blockBtn');
+  const endRoundBtn = document.getElementById('endRoundBtn');
+
+  const newGameBtn = document.getElementById('newGameBtn');
+  const rulesToggleBtn = document.getElementById('rulesToggleBtn');
+  const rulesBox = document.getElementById('rulesBox');
+
+  const okOverlay = document.getElementById('okOverlay');
+  const okTitle = document.getElementById('okTitle');
+  const okText = document.getElementById('okText');
+  const okNextPlayerText = document.getElementById('okNextPlayerText');
+  const okConfirmBtn = document.getElementById('okConfirmBtn');
+
+  // -------------------------
+  // HILFSFUNKTIONEN
+  // -------------------------
+  function createDefaultNames(count) {
+    const names = [];
+    for (let i = 1; i <= count; i++) {
+      names.push('Spieler ' + i);
+    }
+    return names;
+  }
+
+  function syncPlayerNameInputs() {
+    let count = parseInt(playerCountInput.value, 10);
+    if (isNaN(count)) count = 2;
+    count = Math.max(1, Math.min(10, count));
+    playerCountInput.value = count;
+
+    playerNameList.innerHTML = '';
+    const defaults = createDefaultNames(count);
+    for (let i = 0; i < count; i++) {
+      const wrapper = document.createElement('div');
+      const input = document.createElement('input');
+      input.type = 'text';
+      input.value = defaults[i];
+      input.dataset.index = i;
+      input.placeholder = defaults[i];
+      wrapper.appendChild(input);
+      playerNameList.appendChild(wrapper);
+    }
+  }
+
+  function initializeDice() {
+    dice = [];
+    for (let i = 0; i < DICE_COUNT; i++) {
+      dice.push({ value: 1, blocked: false, selectedThisRoll: false });
+    }
+  }
+
+  function resetTurnState() {
+    roundScore = 0;
+    roundScoreDisplay.textContent = '0';
+    hasRolledThisTurn = false;
+    initializeDice();
+    kingWin = false;
+    updateDiceUI();
+    updateButtons();
+    diceStateText.textContent = 'Bereit zum Würfeln';
+  }
+
+  function updatePlayersListUI() {
+    playersListEl.innerHTML = '';
+    let maxScore = Math.max(...players.map(p => p.total));
+    players.forEach((p, index) => {
+      const row = document.createElement('div');
+      row.className = 'player-row';
+      if (index === currentPlayerIndex && !gameOver) {
+        row.classList.add('current');
+      }
+      if (p.total === maxScore && !gameOver) {
+        row.classList.add('leader');
+      }
+
+      const nameEl = document.createElement('div');
+      nameEl.className = 'player-name';
+      nameEl.textContent = p.name;
+
+      const totalEl = document.createElement('div');
+      totalEl.className = 'player-total';
+      totalEl.textContent = p.total;
+
+      const tagEl = document.createElement('div');
+      tagEl.className = 'player-tag';
+      if (gameOver && lastWinnerIndices.includes(index)) {
+        tagEl.textContent = 'König';
+      } else if (index === currentPlayerIndex && !gameOver) {
+        tagEl.textContent = 'Am Zug';
+      } else {
+        tagEl.textContent = 'Wartet';
+      }
+
+      row.appendChild(nameEl);
+      row.appendChild(totalEl);
+      row.appendChild(tagEl);
+      playersListEl.appendChild(row);
+    });
+  }
+
+  function updateDiceUI() {
+    activeDiceRow.innerHTML = '';
+    blockedDiceRow.innerHTML = '';
+
+    dice.forEach((d, i) => {
+      const dieEl = document.createElement('div');
+      dieEl.className = 'dice';
+      dieEl.textContent = d.value;
+
+      const tag = document.createElement('div');
+      tag.className = 'dice-tag';
+      if (d.blocked) {
+        tag.textContent = 'blk';
+        tag.classList.add('dice-tag-blocked');
+      } else if (d.selectedThisRoll) {
+        tag.textContent = 'neu';
+        tag.classList.add('dice-tag-selected');
+      } else {
+        tag.textContent = 'akt';
+      }
+      dieEl.appendChild(tag);
+
+      if (d.blocked) {
+        dieEl.classList.add('dice-blocked');
+        dieEl.classList.add('inactive');
+        blockedDiceRow.appendChild(dieEl);
+      } else {
+        dieEl.classList.add('active');
+        if (d.selectedThisRoll) {
+          dieEl.classList.add('dice-selected');
+        }
+        if (!isRollingAnimation && !gameOver && hasRolledThisTurn) {
+          dieEl.addEventListener('click', () => onDieClicked(i));
+        }
+        activeDiceRow.appendChild(dieEl);
+      }
+    });
+  }
+
+  function updateButtons() {
+    if (!players.length || gameOver || awaitingOk) {
+      rollBtn.disabled = true;
+      blockBtn.disabled = true;
+      endRoundBtn.disabled = true;
+      return;
+    }
+
+    if (isRollingAnimation) {
+      rollBtn.disabled = true;
+      blockBtn.disabled = true;
+      endRoundBtn.disabled = true;
+      return;
+    }
+
+    // Würfeln: nur wenn noch nicht gebustet / Spiel nicht vorbei
+    // und es gibt noch ungebockte Würfel
+    const anyUnblocked = dice.some(d => !d.blocked);
+    rollBtn.disabled = !anyUnblocked;
+
+    // Block bestätigen: nur nach einem Wurf, wenn mindestens 1 ausgewählter Würfel
+    const anySelected = dice.some(d => d.selectedThisRoll);
+    blockBtn.disabled = !(hasRolledThisTurn && anySelected);
+
+    // Runde beenden: nur sinnvoll, wenn bereits gewürfelt wurde (oder aktuell Punkte da sind)
+    endRoundBtn.disabled = !hasRolledThisTurn;
+  }
+
+  function setStatusMessage(text, type = 'normal') {
+    statusMain.classList.remove('status-warning', 'status-success');
+    if (type === 'warning') {
+      statusMain.classList.add('status-warning');
+    } else if (type === 'success') {
+      statusMain.classList.add('status-success');
+    }
+    statusMain.innerHTML = text;
+  }
+
+  function setModePill(state) {
+    modePill.classList.remove('pill-final', 'pill-danger');
+    if (state === 'final') {
+      modePill.classList.add('pill-final');
+      modeText.textContent = 'Finalrunde';
+    } else if (state === 'danger') {
+      modePill.classList.add('pill-danger');
+      modeText.textContent = 'Risikomodus';
+    } else {
+      modeText.textContent = 'Im Spiel';
+    }
+  }
+
+  function onDieClicked(index) {
+    const d = dice[index];
+    if (d.blocked || isRollingAnimation || gameOver) return;
+
+    // Nur 1er und 5er dürfen ausgewählt werden
+    if (d.value !== 1 && d.value !== 5) {
+      setStatusMessage('Du darfst nur Würfel mit 1 oder 5 blocken.', 'warning');
+      return;
+    }
+
+    d.selectedThisRoll = !d.selectedThisRoll;
+    updateDiceUI();
+
+    const anySelected = dice.some(x => x.selectedThisRoll);
+    if (anySelected) {
+      setStatusMessage('Bestätige die Auswahl, um die Würfel zu blocken.', 'normal');
+    } else {
+      setStatusMessage('Wähle 1er und 5er aus, die du blocken möchtest.', 'normal');
+    }
+    updateButtons();
+  }
+
+  function rollDice() {
+    if (isRollingAnimation || awaitingOk || gameOver) return;
+    const anyUnblocked = dice.some(d => !d.blocked);
+    if (!anyUnblocked) return;
+
+    isRollingAnimation = true;
+    updateButtons();
+    diceStateText.textContent = 'Würfel rollen...';
+    diceStatePill.classList.add('pill-danger');
+    diceStatePill.querySelector('.pill-dot').style.background = '#f97373';
+    diceStatePill.querySelector('.pill-dot').style.boxShadow = '0 0 6px #f97373';
+
+    // Animation: 0,5 s schnell wechselnde Zufallszahlen
+    const animDuration = 500;
+    const animInterval = 70;
+    const startTime = performance.now();
+
+    const anim = () => {
+      const now = performance.now();
+      if (now - startTime >= animDuration) {
+        // Finale Werte
+        dice.forEach(d => {
+          d.selectedThisRoll = false;
+          if (!d.blocked) {
+            d.value = Math.floor(Math.random() * 6) + 1;
+          }
+        });
+        isRollingAnimation = false;
+        hasRolledThisTurn = true;
+        diceStateText.textContent = 'Wurf abgeschlossen – blocke mindestens eine 1 oder 5.';
+        diceStatePill.classList.remove('pill-danger');
+        diceStatePill.querySelector('.pill-dot').style.background = '#22c55e';
+        diceStatePill.querySelector('.pill-dot').style.boxShadow = '0 0 6px #22c55e';
+
+        // Risiko prüfen: keine 1 und keine 5
+        const hasScoringDie = dice.some(d => !d.blocked && (d.value === 1 || d.value === 5));
+        if (!hasScoringDie) {
+          // Bust
+          handleBust();
+        } else {
+          setStatusMessage('Wähle mindestens eine 1 oder 5 aus, die du blocken möchtest.', 'normal');
+        }
+
+        updateDiceUI();
+        updateButtons();
+        return;
+      }
+
+      // Zwischenschritte, pseudo-random flimmern
+      dice.forEach(d => {
+        if (!d.blocked) {
+          d.value = Math.floor(Math.random() * 6) + 1;
+        }
+      });
+
+      // optional leichte Animation
+      activeDiceRow.querySelectorAll('.dice').forEach(el => {
+        el.classList.add('dice-animating');
+      });
+
+      updateDiceUI();
+      requestAnimationFrame(anim);
+    };
+
+    requestAnimationFrame(anim);
+  }
+
+  function handleBust() {
+    roundScore = 0;
+    roundScoreDisplay.textContent = '0';
+    setModePill('danger');
+    setStatusMessage('Pech! Kein 1er/5er gewürfelt – die komplette Rundensumme verfällt.', 'warning');
+    diceStateText.textContent = 'Bust – keine 1/5 in diesem Wurf.';
+
+    // Nächsten Spieler bestimmen
+    const nextIndex = getNextPlayerIndex();
+    awaitingOk = true;
+    awaitingOkReason = 'bust';
+    awaitingOkNextPlayerIndex = nextIndex;
+    showOkOverlayForBust(nextIndex);
+
+    updateButtons();
+  }
+
+  function showOkOverlayForBust(nextIndex) {
+    okTitle.textContent = 'Rundensumme verloren!';
+    okText.textContent = 'In diesem Wurf gab es keine 1 und keine 5. Die komplette Rundensumme verfällt.';
+    okNextPlayerText.textContent = 'Als nächstes ist ' + players[nextIndex].name + ' am Zug.';
+    okOverlay.style.display = 'flex';
+  }
+
+  function showOkOverlayForGameOver() {
+    okTitle.textContent = kingWin ? 'König der Würfel!' : 'Spiel beendet';
+    const winnerNames = lastWinnerIndices.map(i => players[i].name).join(', ');
+    if (kingWin) {
+      okText.textContent = winnerNames + ' hat mit 6 Einsen sofort gewonnen!';
+    } else {
+      okText.textContent = 'Gewonnen hat: ' + winnerNames + '.';
+    }
+    okNextPlayerText.textContent = 'Möchtest du ein neues Spiel starten?';
+    okOverlay.style.display = 'flex';
+  }
+
+  function confirmOk() {
+    okOverlay.style.display = 'none';
+
+    if (awaitingOkReason === 'bust') {
+      awaitingOk = false;
+      awaitingOkReason = null;
+      advanceToNextPlayer(awaitingOkNextPlayerIndex);
+    } else if (awaitingOkReason === 'gameOver') {
+      awaitingOk = false;
+      awaitingOkReason = null;
+      // Nach Spielende lassen wir das Spiel stehen, Buttons sind deaktiviert.
+      // Der Nutzer kann über "Neues Spiel" neu starten.
+    }
+  }
+
+  function blockSelectedDice() {
+    if (!hasRolledThisTurn || isRollingAnimation || awaitingOk || gameOver) return;
+    const selected = dice.filter(d => d.selectedThisRoll && !d.blocked);
+    if (selected.length === 0) {
+      setStatusMessage('Du musst mindestens einen Würfel auswählen, um ihn zu blocken.', 'warning');
+      return;
+    }
+
+    // Zählen, wie viele 1er und 5er in dieser Auswahl sind
+    const ones = selected.filter(d => d.value === 1).length;
+    const fives = selected.filter(d => d.value === 5).length;
+
+    if (ones + fives !== selected.length) {
+      setStatusMessage('Es dürfen nur 1er und 5er geblockt werden.', 'warning');
+      return;
+    }
+
+    let pointsToAdd = 0;
+    let comboText = '';
+
+    if (ones >= 3) {
+      // Kombinationswertung
+      if (ones === 3) {
+        pointsToAdd += 1000;
+        comboText = '3 Einsen gleichzeitig! (+1000)';
+      } else if (ones === 4) {
+        pointsToAdd += 2000;
+        comboText = '4 Einsen gleichzeitig! (+2000)';
+      } else if (ones === 5) {
+        pointsToAdd += 3000;
+        comboText = '5 Einsen gleichzeitig! (+3000)';
+      } else if (ones === 6) {
+        pointsToAdd += 10000;
+        comboText = '6 Einsen! Sofort‑Sieg als König!';
+        kingWin = true;
+      }
+    } else {
+      // Einzelwertung für 1er
+      pointsToAdd += ones * 100;
+    }
+
+    // 5er werden immer einzeln gewertet
+    pointsToAdd += fives * 50;
+
+    // Blockieren anwenden
+    dice.forEach(d => {
+      if (d.selectedThisRoll && !d.blocked) {
+        d.blocked = true;
+        d.selectedThisRoll = false;
+      }
+    });
+
+    roundScore += pointsToAdd;
+    roundScoreDisplay.textContent = roundScore.toString();
+
+    // Prüfen, ob alle 6 Würfel im Verlauf der Runde geblockt wurden
+    const allBlocked = dice.every(d => d.blocked);
+    if (allBlocked) {
+      // Alle Würfel zurück, Rundensumme bleibt bestehen
+      initializeDice();
+      setStatusMessage('Alle 6 Würfel geblockt – du bekommst alle Würfel zurück, die Rundensumme bleibt!', 'success');
+    } else {
+      setStatusMessage(comboText || 'Würfel geblockt – du kannst weiter würfeln oder die Runde beenden.', 'success');
+    }
+
+    // Wenn direkt ein König erreicht wurde (6 Einsen), Runde sofort beenden & Spielende
+    if (kingWin) {
+      endRound(true);
+      return;
+    }
+
+    updateDiceUI();
+    updateButtons();
+  }
+
+  function endRound(fromKing = false) {
+    if (!hasRolledThisTurn && !fromKing) {
+      setStatusMessage('Du kannst erst nach mindestens einem Wurf die Runde beenden.', 'warning');
+      return;
+    }
+
+    const player = players[currentPlayerIndex];
+    player.total += roundScore;
+
+    setStatusMessage('Runde beendet. ' + player.name + ' erhält ' + roundScore + ' Punkte.', 'success');
+    roundScore = 0;
+    roundScoreDisplay.textContent = '0';
+
+    // Finalrunde prüfen
+    checkForFinalRoundOrWin(player, fromKing);
+    updatePlayersListUI();
+    updateButtons();
+
+    if (gameOver) {
+      // Spiel ist vorbei
+      awaitingOk = true;
+      awaitingOkReason = 'gameOver';
+      showOkOverlayForGameOver();
+      return;
+    }
+
+    // Nächsten Spieler in der Reihenfolge auswählen
+    const nextIndex = getNextPlayerIndex();
+    advanceToNextPlayer(nextIndex);
+  }
+
+  function checkForFinalRoundOrWin(player, fromKing) {
+    if (fromKing && kingWin) {
+      gameOver = true;
+      lastWinnerIndices = [currentPlayerIndex];
+      setStatusMessage(player.name + ' ist König der Würfel mit 6 Einsen!', 'success');
+      return;
+    }
+
+    if (!finalRoundActive && player.total >= TARGET_SCORE) {
+      // Finalrunde starten
+      finalRoundActive = true;
+      finalRoundStartedByIndex = currentPlayerIndex;
+      finalRoundTurnDone = new Array(players.length).fill(false);
+      finalRoundTurnDone[currentPlayerIndex] = true;
+      finalBanner.classList.remove('hidden');
+      setModePill('final');
+      setStatusMessage(player.name + ' hat mindestens 5000 Punkte erreicht! Finalrunde startet – alle anderen haben noch einen Versuch.', 'success');
+    }
+
+    if (finalRoundActive) {
+      // Prüfen, ob nach diesem Spieler schon alle Finalrunden hatten
+      const allDone = finalRoundTurnDone.every(val => val);
+      if (allDone) {
+        // Gewinner bestimmen: höchster Score
+        const maxScore = Math.max(...players.map(p => p.total));
+        lastWinnerIndices = [];
+        players.forEach((p, i) => {
+          if (p.total === maxScore) lastWinnerIndices.push(i);
+        });
+        gameOver = true;
+
+        const names = lastWinnerIndices.map(i => players[i].name).join(', ');
+        setStatusMessage('Finalrunde vorbei. Gewonnen hat: ' + names + '.', 'success');
+      }
+    }
+  }
+
+  function getNextPlayerIndex() {
+    if (!players.length) return 0;
+    let nextIndex = (currentPlayerIndex + 1) % players.length;
+    if (!finalRoundActive) return nextIndex;
+
+    // In der Finalrunde dürfen alle außer dem Startspieler (der 5000 erreicht hat) noch genau eine Runde spielen.
+    // Wir lassen die Reihenfolge ganz normal, aber zählen, wer seine Finalrunde schon hatte.
+    // Wenn wieder der Startspieler dran wäre und alle Finalrunden durch sind, ist das Spiel beendet.
+    // (Das eigentliche Spielende wurde bereits in checkForFinalRoundOrWin gesetzt.)
+    return nextIndex;
+  }
+
+  function advanceToNextPlayer(nextIndex) {
+    currentPlayerIndex = nextIndex;
+    currentPlayerNameEl.textContent = players[currentPlayerIndex].name;
+    turnIndicatorText.textContent = 'Zug von ' + players[currentPlayerIndex].name;
+    updatePlayersListUI();
+    resetTurnState();
+
+    if (finalRoundActive && !finalRoundTurnDone[currentPlayerIndex]) {
+      finalRoundTurnDone[currentPlayerIndex] = true;
+      setStatusMessage('Finalrunde für ' + players[currentPlayerIndex].name + '! Versuche, die Führung zu übernehmen.', 'normal');
+    } else if (finalRoundActive) {
+      setStatusMessage('Finalrunde läuft. ' + players[currentPlayerIndex].name + ' ist an der Reihe.', 'normal');
+    } else {
+      setStatusMessage(players[currentPlayerIndex].name + ' ist am Zug. Würfle, um die Runde zu beginnen.', 'normal');
+    }
+
+    setModePill(finalRoundActive ? 'final' : 'normal');
+  }
+
+  function startGame() {
+    const count = parseInt(playerCountInput.value, 10);
+    if (isNaN(count) || count < 1 || count > 10) {
+      alert('Bitte gib eine Spieleranzahl zwischen 1 und 10 ein.');
+      return;
+    }
+
+    const nameInputs = playerNameList.querySelectorAll('input[type="text"]');
+    players = [];
+    nameInputs.forEach((input, index) => {
+      if (index < count) {
+        let name = input.value.trim();
+        if (!name) {
+          name = 'Spieler ' + (index + 1);
+        }
+        players.push({ name, total: 0 });
+      }
+    });
+
+    if (players.length === 0) {
+      alert('Es muss mindestens einen Spieler geben.');
+      return;
+    }
+
+    // Spielzustand zurücksetzen
+    currentPlayerIndex = 0;
+    roundScore = 0;
+    roundScoreDisplay.textContent = '0';
+    finalRoundActive = false;
+    finalRoundStartedByIndex = null;
+    finalRoundTurnDone = [];
+    gameOver = false;
+    kingWin = false;
+    lastWinnerIndices = [];
+    diceStateText.textContent = 'Bereit zum Würfeln';
+    setModePill('normal');
+    finalBanner.classList.add('hidden');
+
+    initializeDice();
+    updateDiceUI();
+    updatePlayersListUI();
+
+    setupForm.classList.add('hidden');
+    inGameHeader.classList.remove('hidden');
+    setupStatusText.textContent = 'Spiel läuft – viel Erfolg!';
+
+    currentPlayerNameEl.textContent = players[currentPlayerIndex].name;
+    turnIndicatorText.textContent = 'Zug von ' + players[currentPlayerIndex].name;
+    setStatusMessage(players[currentPlayerIndex].name + ' beginnt das Spiel. Würfle, um die Runde zu starten.', 'normal');
+    rollBtn.disabled = false;
+    blockBtn.disabled = true;
+    endRoundBtn.disabled = true;
+  }
+
+  function resetGameToSetup() {
+    players = [];
+    currentPlayerIndex = 0;
+    roundScore = 0;
+    roundScoreDisplay.textContent = '0';
+    finalRoundActive = false;
+    finalRoundStartedByIndex = null;
+    finalRoundTurnDone = [];
+    gameOver = false;
+    kingWin = false;
+    lastWinnerIndices = [];
+    awaitingOk = false;
+    awaitingOkReason = null;
+
+    initializeDice();
+    updateDiceUI();
+
+    setupForm.classList.remove('hidden');
+    inGameHeader.classList.add('hidden');
+    setupStatusText.textContent = 'Noch kein Spiel gestartet';
+    finalBanner.classList.add('hidden');
+
+    playersListEl.innerHTML = '';
+    currentPlayerNameEl.textContent = '–';
+    turnIndicatorText.textContent = 'Zug von –';
+
+    setStatusMessage('Neues Spiel vorbereitet. Lege Spieler fest und starte erneut.', 'normal');
+    setModePill('normal');
+    updateButtons();
+  }
+
+  // -------------------------
+  // EVENT-LISTENER
+  // -------------------------
+  playerCountInput.addEventListener('change', syncPlayerNameInputs);
+  startGameBtn.addEventListener('click', startGame);
+
+  rollBtn.addEventListener('click', () => {
+    rollDice();
+  });
+
+  blockBtn.addEventListener('click', () => {
+    blockSelectedDice();
+  });
+
+  endRoundBtn.addEventListener('click', () => {
+    endRound(false);
+  });
+
+  newGameBtn.addEventListener('click', () => {
+    if (players.length && !gameOver) {
+      const sure = confirm('Aktuelles Spiel wirklich abbrechen und ein neues starten?');
+      if (!sure) return;
+    }
+    resetGameToSetup();
+  });
+
+  rulesToggleBtn.addEventListener('click', () => {
+    const isHidden = rulesBox.classList.contains('hidden');
+    if (isHidden) {
+      rulesBox.classList.remove('hidden');
+      rulesToggleBtn.textContent = 'Kurzregeln ausblenden';
+    } else {
+      rulesBox.classList.add('hidden');
+      rulesToggleBtn.textContent = 'Kurzregeln';
+    }
+  });
+
+  okConfirmBtn.addEventListener('click', confirmOk);
+
+  // -------------------------
+  // INITIALISIERUNG
+  // -------------------------
+  syncPlayerNameInputs();
+  initializeDice();
+  updateDiceUI();
+  updateButtons();
+</script>
+</body>
+</html>
